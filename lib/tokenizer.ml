@@ -1,4 +1,4 @@
-type token =
+type token_kind =
   | TMoveL
   | TMoveR
   | TInc
@@ -8,22 +8,34 @@ type token =
   | TStartLoop
   | TEndLoop
 
+type pos = { line : int; col : int }
+
+type token = { kind : token_kind; pos : pos }
+
+type error = { msg : string; pos : pos option }
+
 let read_file filename =
   try Ok (In_channel.with_open_bin filename In_channel.input_all)
-  with Sys_error msg -> Error ("could not read file " ^ filename ^ ": " ^ msg)
+  with Sys_error msg ->
+    Error { msg = "could not read file " ^ filename ^ ": " ^ msg; pos = None }
 
 let tokenize file_contents =
   let tokens = ref [] in
-  for i = 0 to String.length file_contents - 1 do
-    match file_contents.[i] with
-    | '>' -> tokens := TMoveR :: !tokens
-    | '<' -> tokens := TMoveL :: !tokens
-    | '+' -> tokens := TInc :: !tokens
-    | '-' -> tokens := TDec :: !tokens
-    | '.' -> tokens := TPut :: !tokens
-    | ',' -> tokens := TRead :: !tokens
-    | '[' -> tokens := TStartLoop :: !tokens
-    | ']' -> tokens := TEndLoop :: !tokens
-    | _ -> () (*Skip any character that is not an operator*)
-  done;
+  let line = ref 1 in
+  let col = ref 1 in
+  String.iter
+    (fun c ->
+      (match c with
+      | '>' -> tokens := { kind = TMoveR; pos = { line = !line; col = !col } } :: !tokens
+      | '<' -> tokens := { kind = TMoveL; pos = { line = !line; col = !col } } :: !tokens
+      | '+' -> tokens := { kind = TInc;   pos = { line = !line; col = !col } } :: !tokens
+      | '-' -> tokens := { kind = TDec;   pos = { line = !line; col = !col } } :: !tokens
+      | '.' -> tokens := { kind = TPut;   pos = { line = !line; col = !col } } :: !tokens
+      | ',' -> tokens := { kind = TRead;  pos = { line = !line; col = !col } } :: !tokens
+      | '[' -> tokens := { kind = TStartLoop; pos = { line = !line; col = !col } } :: !tokens
+      | ']' -> tokens := { kind = TEndLoop;   pos = { line = !line; col = !col } } :: !tokens
+      | _ -> ());
+      if c = '\n' then (line := !line + 1; col := 1)
+      else col := !col + 1)
+    file_contents;
   List.rev !tokens
