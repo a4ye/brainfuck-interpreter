@@ -1,0 +1,18 @@
+# Dune build artifacts
+_build/
+.merlin
+
+# opam switch and dependencies
+_opam/
+.opam-switch/
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
